@@ -69,7 +69,7 @@ export const useAuthStore = defineStore("auth", () => {
   const isGuest = computed(() => {
     if (!isKeyUser.value) return false;
     const role = apiKeyInfo.value?.role || apiKeyInfo.value?.Role;
-    return role === "GUEST";
+    return role && role.toUpperCase() === "GUEST";
   });
 
   // 文本/文件分享权限（创建 vs 管理）
@@ -333,9 +333,9 @@ export const useAuthStore = defineStore("auth", () => {
         const response = await api.test.verifyApiKey();
         if (response.success && response.data) {
           // 更新权限信息
-        if (response.data.permissions) {
-          apiKeyPermissions.value = convertPermissionsToBitFlag(response.data.permissions);
-        }
+          if (response.data.permissions) {
+            apiKeyPermissions.value = convertPermissionsToBitFlag(response.data.permissions);
+          }
 
           // 更新API密钥信息（包括基础路径）
           if (response.data.key_info) {
