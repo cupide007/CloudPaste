@@ -421,7 +421,7 @@ const dispatchPublicEntryDisabledMessage = () => {
         },
       })
     );
-  } catch {}
+  } catch { }
 };
 
 // 获取用户默认路由
@@ -474,7 +474,8 @@ router.beforeEach(async (to, from, next) => {
 
     // 自动游客会话：在首次未认证状态下尝试一次基于 Guest API Key 的登录
     // 统一在任意路由入口触发一次（包括 /admin 相关路由），由 maybeAutoGuestLogin 自身通过 guestAutoTried 控制只尝试一次
-    if (!authStore.isAuthenticated && authStore.authType === "none") {
+    // fix: 如果用户直接访问登录页面，不自动进行游客登录，以免造成“已登录”状态导致无法进入登录页
+    if (!authStore.isAuthenticated && authStore.authType === "none" && to.name !== "AdminLogin") {
       if (typeof authStore.maybeAutoGuestLogin === "function") {
         await authStore.maybeAutoGuestLogin();
       }
@@ -498,7 +499,8 @@ router.beforeEach(async (to, from, next) => {
 
     // 登录页面访问控制
     if (to.name === "AdminLogin") {
-      if (authStore.isAuthenticated) {
+      // 已认证且非游客才重定向（游客允许访问登录页以便切换账号）
+      if (authStore.isAuthenticated && !authStore.isGuest) {
         log.debug("路由守卫：已认证用户访问登录页面，重定向到合适的管理页面");
         const defaultRoute = getDefaultRouteForUser(authStore);
         NProgress.done();
